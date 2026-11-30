@@ -542,10 +542,21 @@ for (const [id, info] of Object.entries(TEAM_INFO)) {
 let globalData = null;
 
 async function loadData() {
-  const url = APPS_SCRIPT_URL + '?action=bootstrap';
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
-  return resp.json();
+  const base = APPS_SCRIPT_URL;
+  const [sResp, mResp, cResp] = await Promise.all([
+    fetch(base + '?action=standings').then(r => r.json()),
+    fetch(base + '?action=matchups').then(r => r.json()),
+    fetch(base + '?action=claims').then(r => r.json()),
+  ]);
+  if (!sResp.success) throw new Error('Standings error: ' + (sResp.error || 'unknown'));
+  if (!mResp.success) throw new Error('Matchups error: ' + (mResp.error || 'unknown'));
+  return {
+    success:   true,
+    standings: sResp.standings,
+    matchups:  mResp.matchups,
+    claims:    cResp.claims || {},
+    ts:        new Date().toISOString(),
+  };
 }
 
 function computePlayoffs(data) {
