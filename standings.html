@@ -282,11 +282,57 @@
 
     .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
 
+    /* Playoff Picture banner */
+    .playoff-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #1a0a00 0%, #2d1400 50%, #3d1a00 100%);
+      border: 2px solid #e8a020;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      text-decoration: none;
+      transition: background .2s, border-color .2s, transform .1s;
+      flex-wrap: wrap;
+      text-align: center;
+    }
+    .playoff-banner:hover {
+      background: linear-gradient(135deg, #2a1200 0%, #4a1e00 50%, #5a2500 100%);
+      border-color: #ffb830;
+      transform: translateY(-1px);
+    }
+    .playoff-banner:active { transform: translateY(0); }
+    .playoff-banner-icon { font-size: 28px; line-height: 1; }
+    .playoff-banner-text { display: flex; flex-direction: column; gap: 2px; }
+    .playoff-banner-label {
+      font-size: clamp(18px, 4.5vw, 26px);
+      font-weight: 900;
+      color: #e8a020;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .playoff-banner-sub {
+      font-size: 11px;
+      color: rgba(232,160,32,.65);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .playoff-banner-arrow {
+      font-size: 22px;
+      color: #e8a020;
+      font-weight: 900;
+      margin-left: 4px;
+    }
+
     /* View tabs */
     .view-tabs {
       display: flex;
       gap: 8px;
       margin-bottom: 28px;
+      flex-wrap: wrap;
     }
     .view-tab {
       font-family: var(--font-ui);
@@ -301,6 +347,9 @@
       color: var(--text-dim);
       cursor: pointer;
       transition: background .15s, color .15s, border-color .15s;
+      flex: 1;
+      min-width: 80px;
+      text-align: center;
     }
     .view-tab:hover { border-color: var(--accent); color: var(--accent); }
     .view-tab.active {
@@ -400,6 +449,15 @@
 <section class="section container" id="standings">
   <p class="section-title">Weekly Standings</p>
   <h2 class="block-heading">League Standings</h2>
+
+  <a href="playoff.html" class="playoff-banner">
+    <span class="playoff-banner-icon">🏈</span>
+    <span class="playoff-banner-text">
+      <span class="playoff-banner-label">Playoff Picture</span>
+      <span class="playoff-banner-sub">Seeds · Wild Card Race · Division Leaders</span>
+    </span>
+    <span class="playoff-banner-arrow">→</span>
+  </a>
 
   <div class="view-tabs">
     <button class="view-tab" onclick="switchView('league', this)">League</button>
