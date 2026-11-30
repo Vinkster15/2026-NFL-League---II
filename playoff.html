@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playoff Picture · 2026 DK NFL League - II</title>
+
+  <style>
+    :root {
+      --bg:          #050e1f;
+      --surface:     #0a1a35;
+      --surface2:    #0f2448;
+      --border:      #1a3460;
+      --border2:     #244a80;
+      --accent:      #ffffff;
+      --accent2:     #d0d8e4;
+      --green:       #2ecc71;
+      --red:         #e74c3c;
+      --muted:       #607080;
+      --text:        #ffffff;
+      --text-dim:    #a0b4c8;
+      --heading:     #ffffff;
+      --gold:        #e8a020;
+      --gold-dim:    #c47010;
+      --blue-wc:     #60a5fa;
+      --radius:      4px;
+      --font-ui:     'Calibri', 'Candara', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--accent);
+      padding: 0 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      gap: 16px;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: .04em;
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .logo span { color: var(--accent); }
+    nav { display: flex; gap: 4px; flex-wrap: nowrap; }
+    @media (max-width: 480px) {
+      .logo { font-size: 15px; }
+      nav a { font-size: 11px; padding: 5px 6px; }
+    }
+    nav a {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 6px 10px;
+      border-radius: var(--radius);
+      transition: color .15s, background .15s;
+    }
+    nav a:hover, nav a:focus {
+      color: var(--accent);
+      background: rgba(255,255,255,.10);
+      text-decoration: none;
+    }
+    nav a.active {
+      color: var(--accent);
+      background: rgba(255,255,255,.15);
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #020a18 0%, #071530 55%, #0c2050 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 40px 16px 32px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 900;
+      letter-spacing: .03em;
+      color: var(--heading);
+      line-height: 1.1;
+    }
+    .hero h1 span { color: var(--gold); }
+    .hero-sub {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--text-dim);
+      letter-spacing: .04em;
+    }
+
+    .section { padding: 32px 16px; }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border-left: 3px solid var(--gold);
+      padding-left: 10px;
+      margin-bottom: 20px;
+    }
+
+    /* ── Conference bracket layout ── */
+    .conf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 700px) {
+      .conf-grid { grid-template-columns: 1fr; }
+    }
+    .conf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .conf-header {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 11px 16px;
+      background: var(--surface2);
+      border-bottom: 2px solid var(--border2);
+    }
+    .conf-header.afc { border-bottom-color: #e74c3c; color: #e74c3c; }
+    .conf-header.nfc { border-bottom-color: #3498db; color: #3498db; }
+
+    /* Seed rows */
+    .seed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+    .seed-row:last-child { border-bottom: none; }
+    .seed-row:hover { background: rgba(255,255,255,.03); }
+    .seed-num {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--muted);
+      min-width: 26px;
+      text-align: center;
+    }
+    .seed-row.div-winner .seed-num { color: var(--gold); }
+    .seed-row.wild-card .seed-num { color: var(--blue-wc); }
+    .seed-row.on-bubble { background: rgba(96,165,250,.04); }
+
+    .seed-badge {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge-div { background: rgba(232,160,32,.18); color: var(--gold); border: 1px solid rgba(232,160,32,.4); }
+    .badge-wc  { background: rgba(96,165,250,.12); color: var(--blue-wc); border: 1px solid rgba(96,165,250,.3); }
+
+    .seed-team {
+      flex: 1;
+      min-width: 0;
+    }
+    .seed-team-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seed-owner {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .seed-record {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-dim);
+      white-space: nowrap;
+      min-width: 52px;
+      text-align: right;
+    }
+    .seed-pct {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* ── Division standings ── */
+    .div-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+    .div-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .div-card-header {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 8px 12px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .div-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .div-table th {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 6px 8px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .div-table th:first-child { text-align: left; }
+    .div-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-dim);
+      text-align: right;
+    }
+    .div-table td:first-child { text-align: left; color: var(--text); font-weight: 600; }
+    .div-table tr:last-child td { border-bottom: none; }
+    .div-table tr:first-child td { background: rgba(232,160,32,.07); }
+    .div-table tr:first-child td:first-child { color: var(--gold); }
+    .div-leader-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      margin-right: 5px;
+      flex-shrink: 0;
+    }
+
+    /* ── What's Needed ── */
+    .needed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .needed-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .needed-team {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .needed-record {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .needed-status {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+    .needed-status .clinched { color: var(--green); font-weight: 700; }
+    .needed-status .eliminated { color: var(--red); font-weight: 700; }
+    .needed-status .alive { color: var(--blue-wc); }
+    .needed-status .magic { color: var(--gold); font-weight: 700; }
+
+    /* ── Loading / Error ── */
+    .loading-wrap {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .loading-spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border2);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── Last updated chip ── */
+    .last-updated {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 12px;
+    }
+    .games-remaining-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      margin-bottom: 20px;
+    }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); display: inline-block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="index.html" style="text-decoration:none">2026 <span>NFL</span> League — II</a>
+    <nav>
+      <a href="standings.html">Standings</a>
+      <a href="matchups.html">Matchups</a>
+      <a href="playoff.html" class="active">Playoffs</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>🏆 <span>Playoff</span> Picture</h1>
+  <p class="hero-sub">2026 DK NFL League — I &nbsp;·&nbsp; NFL Tiebreaker Rules</p>
+</div>
+
+<div id="app">
+  <div class="loading-wrap">
+    <div class="loading-spinner"></div>
+    <p>Loading playoff data…</p>
+  </div>
+</div>
+
+<footer>
+  <p>2026 DK NFL League - II · <a href="index.html">Home</a></p>
+</footer>
+
+<script>
+// ── Config ────────────────────────────────────────────────────
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzV3tQ-IPYW3ljDjEMIBdF3uLhnJhyyVOMhf23vOVqvv4M1bHBiMf8uWQFw1-U5nCl_7A/exec';
+const LEAGUE_NAME = '2026 DK NFL League - II';
+
+// ── Team info (conf + division) ───────────────────────────────
+const TEAM_INFO = {
+  't01': { name: 'Baltimore Ravens',      conf: 'afc', div: 'afc-north' },
+  't02': { name: 'Cincinnati Bengals',    conf: 'afc', div: 'afc-north' },
+  't03': { name: 'Cleveland Browns',      conf: 'afc', div: 'afc-north' },
+  't04': { name: 'Pittsburgh Steelers',   conf: 'afc', div: 'afc-north' },
+  't05': { name: 'Houston Texans',        conf: 'afc', div: 'afc-south' },
+  't06': { name: 'Indianapolis Colts',    conf: 'afc', div: 'afc-south' },
+  't07': { name: 'Jacksonville Jaguars',  conf: 'afc', div: 'afc-south' },
+  't08': { name: 'Tennessee Titans',      conf: 'afc', div: 'afc-south' },
+  't09': { name: 'Buffalo Bills',         conf: 'afc', div: 'afc-east'  },
+  't10': { name: 'Miami Dolphins',        conf: 'afc', div: 'afc-east'  },
+  't11': { name: 'New England Patriots',  conf: 'afc', div: 'afc-east'  },
+  't12': { name: 'New York Jets',         conf: 'afc', div: 'afc-east'  },
+  't13': { name: 'Denver Broncos',        conf: 'afc', div: 'afc-west'  },
+  't14': { name: 'Kansas City Chiefs',    conf: 'afc', div: 'afc-west'  },
+  't15': { name: 'Las Vegas Raiders',     conf: 'afc', div: 'afc-west'  },
+  't16': { name: 'Los Angeles Chargers',  conf: 'afc', div: 'afc-west'  },
+  't17': { name: 'Chicago Bears',         conf: 'nfc', div: 'nfc-north' },
+  't18': { name: 'Detroit Lions',         conf: 'nfc', div: 'nfc-north' },
+  't19': { name: 'Green Bay Packers',     conf: 'nfc', div: 'nfc-north' },
+  't20': { name: 'Minnesota Vikings',     conf: 'nfc', div: 'nfc-north' },
+  't21': { name: 'Atlanta Falcons',       conf: 'nfc', div: 'nfc-south' },
+  't22': { name: 'Carolina Panthers',     conf: 'nfc', div: 'nfc-south' },
+  't23': { name: 'New Orleans Saints',    conf: 'nfc', div: 'nfc-south' },
+  't24': { name: 'Tampa Bay Buccaneers',  conf: 'nfc', div: 'nfc-south' },
+  't25': { name: 'Dallas Cowboys',        conf: 'nfc', div: 'nfc-east'  },
+  't26': { name: 'New York Giants',       conf: 'nfc', div: 'nfc-east'  },
+  't27': { name: 'Philadelphia Eagles',   conf: 'nfc', div: 'nfc-east'  },
+  't28': { name: 'Washington Commanders', conf: 'nfc', div: 'nfc-east'  },
+  't29': { name: 'Arizona Cardinals',     conf: 'nfc', div: 'nfc-west'  },
+  't30': { name: 'Los Angeles Rams',      conf: 'nfc', div: 'nfc-west'  },
+  't31': { name: 'San Francisco 49ers',   conf: 'nfc', div: 'nfc-west'  },
+  't32': { name: 'Seattle Seahawks',      conf: 'nfc', div: 'nfc-west'  },
+};
+
+const DIV_LABELS = {
+  'afc-north': 'AFC North', 'afc-south': 'AFC South',
+  'afc-east':  'AFC East',  'afc-west':  'AFC West',
+  'nfc-north': 'NFC North', 'nfc-south': 'NFC South',
+  'nfc-east':  'NFC East',  'nfc-west':  'NFC West',
+};
+
+// ── Helpers ───────────────────────────────────────────────────
+function winPct(w, l, t) {
+  const gp = w + l + (t || 0);
+  if (gp === 0) return 0;
+  return (w + (t || 0) * 0.5) / gp;
+}
+
+function fmtPct(p) { return p.toFixed(3).replace(/^0/, ''); }
+function fmtRecord(w, l, t) {
+  if (t) return w + '-' + l + '-' + t;
+  return w + '-' + l;
+}
+
+// Head-to-head record of teamA vs teamB from matchup list
+function h2hRecord(idA, idB, matchups) {
+  let w = 0, l = 0, t = 0;
+  for (const m of matchups) {
+    if (m.homeScore === null || m.awayScore === null) continue;
+    const homeId = nameToId[m.homeTeam];
+    const awayId = nameToId[m.awayTeam];
+    if (!homeId || !awayId) continue;
+    if (homeId === idA && awayId === idB) {
+      if (m.homeScore > m.awayScore) w++;
+      else if (m.homeScore < m.awayScore) l++;
+      else t++;
+    } else if (homeId === idB && awayId === idA) {
+      if (m.awayScore > m.homeScore) w++;
+      else if (m.awayScore < m.homeScore) l++;
+      else t++;
+    }
+  }
+  return { w, l, t };
+}
+
+// H2H win pct for teamA across a group of opponents
+function h2hPctAmongGroup(teamId, groupIds, matchups) {
+  let w = 0, l = 0, t = 0;
+  for (const opp of groupIds) {
+    if (opp === teamId) continue;
+    const r = h2hRecord(teamId, opp, matchups);
+    w += r.w; l += r.l; t += r.t;
+  }
+  return winPct(w, l, t);
+}
+
+// ── Tiebreaker sort: team objects with standings data ─────────
+// Same-division tiebreaker order (NFL):
+// 1. Win % overall  2. H2H among tied  3. Div win %  4. Conf win %  5. PF
+function tiebreakDiv(teams, matchups) {
+  const ids = teams.map(t => t.teamId);
+  return [...teams].sort((a, b) => {
+    // 1. Overall win %
+    const pA = winPct(a.wins, a.losses, a.ties);
+    const pB = winPct(b.wins, b.losses, b.ties);
+    if (Math.abs(pA - pB) > 1e-9) return pB - pA;
+    // 2. H2H among all tied teams
+    const hA = h2hPctAmongGroup(a.teamId, ids, matchups);
+    const hB = h2hPctAmongGroup(b.teamId, ids, matchups);
+    if (Math.abs(hA - hB) > 1e-9) return hB - hA;
+    // 3. Division win %
+    const dA = winPct(a.divWins, a.divLosses, a.divTies);
+    const dB = winPct(b.divWins, b.divLosses, b.divTies);
+    if (Math.abs(dA - dB) > 1e-9) return dB - dA;
+    // 4. Conference win %
+    const cA = winPct(a.confWins, a.confLosses, a.confTies);
+    const cB = winPct(b.confWins, b.confLosses, b.confTies);
+    if (Math.abs(cA - cB) > 1e-9) return cB - cA;
+    // 5. Points for
+    return b.pointsFor - a.pointsFor;
+  });
+}
+
+// Wild-card tiebreaker order (NFL, cross-division):
+// 1. Win % overall  2. H2H if all played each other  3. Conf win %  4. PF
+function tiebreakWC(teams, matchups) {
+  const ids = teams.map(t => t.teamId);
+  return [...teams].sort((a, b) => {
+    // 1. Overall win %
+    const pA = winPct(a.wins, a.losses, a.ties);
+    const pB = winPct(b.wins, b.losses, b.ties);
+    if (Math.abs(pA - pB) > 1e-9) return pB - pA;
+    // 2. H2H if applicable (at least 1 game played between this pair)
+    const r = h2hRecord(a.teamId, b.teamId, matchups);
+    if (r.w + r.l + r.t > 0) {
+      const hA = winPct(r.w, r.l, r.t);
+      const hB = winPct(r.l, r.w, r.t); // flip for B's perspective
+      if (Math.abs(hA - hB) > 1e-9) return hB - hA;
+    }
+    // 3. Conference win %
+    const cA = winPct(a.confWins, a.confLosses, a.confTies);
+    const cB = winPct(b.confWins, b.confLosses, b.confTies);
+    if (Math.abs(cA - cB) > 1e-9) return cB - cA;
+    // 4. Points for
+    return b.pointsFor - a.pointsFor;
+  });
+}
+
+// ── Build reverse name→id map ─────────────────────────────────
+const nameToId = {};
+for (const [id, info] of Object.entries(TEAM_INFO)) {
+  nameToId[info.name] = id;
+}
+
+// ── Main ──────────────────────────────────────────────────────
+let globalData = null;
+
+async function loadData() {
+  const url = APPS_SCRIPT_URL + '?action=bootstrap';
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return resp.json();
+}
+
+function computePlayoffs(data) {
+  const { standings, matchups, claims } = data;
+
+  // Build standings map (teamId → record)
+  const standMap = {};
+  for (const s of standings) {
+    standMap[s.teamId] = s;
+  }
+
+  // Enrich each team with TEAM_INFO
+  const teams = Object.entries(TEAM_INFO).map(([id, info]) => {
+    const s = standMap[id] || { wins:0, losses:0, ties:0, divWins:0, divLosses:0, divTies:0, confWins:0, confLosses:0, confTies:0, pointsFor:0, pointsAgainst:0 };
+    return {
+      teamId: id,
+      name: info.name,
+      conf: info.conf,
+      div: info.div,
+      owner: claims[id] || '',
+      wins: s.wins, losses: s.losses, ties: s.ties || 0,
+      divWins: s.divWins, divLosses: s.divLosses, divTies: s.divTies || 0,
+      confWins: s.confWins, confLosses: s.confLosses, confTies: s.confTies || 0,
+      pointsFor: s.pointsFor, pointsAgainst: s.pointsAgainst,
+    };
+  });
+
+  // Count remaining games per team
+  const remainMap = {};
+  for (const id of Object.keys(TEAM_INFO)) remainMap[id] = 0;
+  for (const m of matchups) {
+    if (m.homeScore === null || m.awayScore === null) {
+      const hId = nameToId[m.homeTeam];
+      const aId = nameToId[m.awayTeam];
+      if (hId) remainMap[hId] = (remainMap[hId] || 0) + 1;
+      if (aId) remainMap[aId] = (remainMap[aId] || 0) + 1;
+    }
+  }
+
+  // Divisions
+  const divisions = {};
+  for (const t of teams) {
+    if (!divisions[t.div]) divisions[t.div] = [];
+    divisions[t.div].push(t);
+  }
+
+  // Sort each division
+  const sortedDivs = {};
+  for (const [div, dTeams] of Object.entries(divisions)) {
+    sortedDivs[div] = tiebreakDiv(dTeams, matchups);
+  }
+
+  // Pick division winners
+  const divWinners = {};
+  for (const [div, sorted] of Object.entries(sortedDivs)) {
+    divWinners[div] = sorted[0];
+  }
+
+  // Wild card pool: all teams not division winners, per conference
+  const wcPool = { afc: [], nfc: [] };
+  for (const t of teams) {
+    if (divWinners[t.div] && divWinners[t.div].teamId === t.teamId) continue;
+    wcPool[t.conf].push(t);
+  }
+
+  // Sort wild card pools
+  const wcSorted = {
+    afc: tiebreakWC(wcPool.afc, matchups),
+    nfc: tiebreakWC(wcPool.nfc, matchups),
+  };
+
+  // Build seeds 1-7 per conference
+  const seeds = { afc: [], nfc: [] };
+  for (const conf of ['afc', 'nfc']) {
+    // Seeds 1-4: division winners sorted by win%
+    const confDivs = Object.keys(divWinners).filter(d => d.startsWith(conf));
+    const confDivWinners = confDivs.map(d => divWinners[d]);
+    const sortedDivWinners = tiebreakWC(confDivWinners, matchups);
+    for (const t of sortedDivWinners) {
+      seeds[conf].push({ ...t, seedType: 'div' });
+    }
+    // Seeds 5-7: top 3 wild cards
+    for (let i = 0; i < 3 && i < wcSorted[conf].length; i++) {
+      seeds[conf].push({ ...wcSorted[conf][i], seedType: 'wc' });
+    }
+  }
+
+  // "In the hunt" = seeds 4-10 (bubble teams)
+  const bubbleTeams = { afc: [], nfc: [] };
+  for (const conf of ['afc', 'nfc']) {
+    // Div winners 4th seed + wild card race (top 10 of WC pool)
+    bubbleTeams[conf] = wcSorted[conf].slice(0, 8);
+  }
+
+  return { seeds, sortedDivs, divWinners, wcSorted, remainMap, teams };
+}
+
+function render(data) {
+  const { seeds, sortedDivs, divWinners, wcSorted, remainMap, teams } = computePlayoffs(data);
+
+  // Count max remaining games across all teams
+  const maxRemain = Math.max(...Object.values(remainMap));
+
+  const html = `
+    <div class="container">
+      <div class="last-updated">Last updated: ${new Date(data.ts || Date.now()).toLocaleString()}</div>
+      ${maxRemain > 0 ? `<div class="games-remaining-note"><span class="dot-live"></span> ${maxRemain} game${maxRemain !== 1 ? 's' : ''} remaining in regular season</div>` : ''}
+
+      <!-- ── Conference Seeds ── -->
+      <div class="section-title">Playoff Seeds</div>
+      <div class="conf-grid">
+        ${['afc','nfc'].map(conf => `
+          <div class="conf-card">
+            <div class="conf-header ${conf}">${conf.toUpperCase()} Playoff Seeds</div>
+            ${seeds[conf].map((t, i) => {
+              const seed = i + 1;
+              const pct = winPct(t.wins, t.losses, t.ties);
+              const isDiv = t.seedType === 'div';
+              return `<div class="seed-row ${isDiv ? 'div-winner' : 'wild-card'}">
+                <div class="seed-num">${seed}</div>
+                <span class="seed-badge ${isDiv ? 'badge-div' : 'badge-wc'}">${isDiv ? 'DIV' : 'WC'}</span>
+                <div class="seed-team">
+                  <div class="seed-team-name">${t.name}</div>
+                  ${t.owner ? `<div class="seed-owner">${t.owner}</div>` : ''}
+                </div>
+                <div class="seed-record">${fmtRecord(t.wins, t.losses, t.ties)}</div>
+                <div class="seed-pct">${fmtPct(pct)}</div>
+              </div>`;
+            }).join('')}
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- ── Division Standings ── -->
+      <div class="section-title">Division Standings</div>
+      <div style="margin-bottom:8px;font-size:11px;color:var(--muted);">🏆 = Division leader · Records sorted by NFL tiebreakers</div>
+      <div class="div-grid">
+        ${['afc','nfc'].flatMap(conf =>
+          ['north','south','east','west'].map(dir => {
+            const divKey = `${conf}-${dir}`;
+            const dTeams = sortedDivs[divKey] || [];
+            const winner = divWinners[divKey];
+            return `<div class="div-card">
+              <div class="div-card-header">${DIV_LABELS[divKey]}</div>
+              <table class="div-table">
+                <thead><tr>
+                  <th>Team</th>
+                  <th>W</th><th>L</th>${dTeams.some(t => t.ties) ? '<th>T</th>' : ''}
+                  <th>Pct</th><th>PF</th>
+                </tr></thead>
+                <tbody>
+                  ${dTeams.map(t => {
+                    const isWinner = winner && winner.teamId === t.teamId;
+                    const pct = winPct(t.wins, t.losses, t.ties);
+                    return `<tr>
+                      <td>${isWinner ? '<span class="div-leader-dot"></span>' : ''}${t.name.replace('Los Angeles', 'L.A.').replace('New England', 'N.E.').replace('New Orleans', 'N.O.').replace('New York', 'N.Y.').replace('Kansas City', 'K.C.').replace('Las Vegas', 'L.V.').replace('San Francisco', 'S.F.').replace('Tampa Bay', 'T.B.').replace('Green Bay', 'G.B.').replace('Washington', 'WSH')}</td>
+                      <td>${t.wins}</td>
+                      <td>${t.losses}</td>
+                      ${dTeams.some(tm => tm.ties) ? `<td>${t.ties || 0}</td>` : ''}
+                      <td>${fmtPct(pct)}</td>
+                      <td>${t.pointsFor.toFixed(1)}</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>`;
+          })
+        ).join('')}
+      </div>
+
+      <!-- ── What's Needed ── -->
+      <div class="section-title">Wild Card Race — What's Needed</div>
+      <div class="conf-grid">
+        ${['afc','nfc'].map(conf => {
+          const pool = wcSorted[conf];
+          const seed7 = pool[2];
+          const seed8 = pool[3];
+          const bubbles = pool.slice(0, Math.min(8, pool.length));
+          return `<div class="conf-card">
+            <div class="conf-header ${conf}">${conf.toUpperCase()} Wild Card Race</div>
+            <div style="padding:4px 0;">
+              ${bubbles.map((t, i) => {
+                const seed = i + 1;
+                const isIn = seed <= 3;
+                const pct = winPct(t.wins, t.losses, t.ties);
+                const gp = t.wins + t.losses + t.ties;
+                const remain = remainMap[t.teamId] || 0;
+                const maxWins = t.wins + remain;
+                const seed7Pct = seed7 ? winPct(seed7.wins, seed7.losses, seed7.ties) : 0;
+                const seed7MaxPct = seed7 ? winPct(seed7.wins + remainMap[seed7.teamId], seed7.losses, seed7.ties) : 0;
+
+                let statusHTML = '';
+                if (isIn) {
+                  // Currently in
+                  if (remain === 0) {
+                    statusHTML = `<span class="clinched">✓ In playoff position</span>`;
+                  } else {
+                    statusHTML = `<span class="alive">Currently holds WC${seed} · ${remain} game${remain !== 1 ? 's' : ''} remaining</span>`;
+                  }
+                } else {
+                  // Currently out — what do they need?
+                  if (remain === 0) {
+                    statusHTML = `<span class="eliminated">✗ Season complete — out of playoff position</span>`;
+                  } else {
+                    // Best possible pct
+                    const bestPct = winPct(maxWins, t.losses, t.ties);
+                    if (seed7 && bestPct < seed7Pct - 1e-9 && remain === 0) {
+                      statusHTML = `<span class="eliminated">✗ Eliminated</span>`;
+                    } else {
+                      const needed = remain;
+                      statusHTML = `<span class="alive">Trailing WC3 by ${(seed7Pct - pct).toFixed(3).replace(/^0/,'').replace(/^-0/,'-')} · needs wins + help</span>`;
+                    }
+                  }
+                }
+
+                return `<div class="seed-row ${isIn ? 'wild-card' : 'on-bubble'}" style="padding:9px 14px;">
+                  <div class="seed-num" style="font-size:14px;color:${isIn ? 'var(--blue-wc)' : 'var(--muted)'};">${isIn ? 'WC'+seed : '#'+(seed)}</div>
+                  <div class="seed-team">
+                    <div class="seed-team-name" style="font-size:13px;">${t.name}</div>
+                    <div class="needed-status" style="margin-top:2px;font-size:12px;">${statusHTML}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="seed-record" style="font-size:13px;">${fmtRecord(t.wins, t.losses, t.ties)}</div>
+                    <div class="seed-pct">${remain}G left</div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById('app').innerHTML = html;
+}
+
+async function init() {
+  try {
+    const data = await loadData();
+    if (!data.success) throw new Error(data.error || 'Failed to load data');
+    globalData = data;
+    render(data);
+  } catch (err) {
+    document.getElementById('app').innerHTML = `
+      <div class="loading-wrap">
+        <p style="color:var(--red)">⚠ Failed to load data: ${err.message}</p>
+        <p style="margin-top:8px;color:var(--muted);font-size:13px;">Check the Apps Script URL and try again.</p>
+        <button onclick="init()" style="margin-top:16px;padding:8px 20px;background:var(--surface2);color:var(--accent);border:1px solid var(--border2);border-radius:4px;cursor:pointer;font-family:inherit;">Retry</button>
+      </div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
