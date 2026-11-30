@@ -788,6 +788,11 @@ async function init() {
   try {
     const data = await loadData();
     if (!data.success) throw new Error(data.error || 'Failed to load data');
+    if (!Array.isArray(data.standings)) {
+      throw new Error('Apps Script returned unexpected data — standings missing. ' +
+        'Make sure the script is redeployed (Deploy → Manage deployments → New version) ' +
+        'and processAndFinalizeWeek has been run at least once with the new script.');
+    }
     globalData = data;
     render(data);
   } catch (err) {
