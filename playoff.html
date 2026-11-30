@@ -442,7 +442,7 @@ function winPct(w, l, t) {
   return (w + (t || 0) * 0.5) / gp;
 }
 
-function fmtPct(p) { return p.toFixed(3).replace(/^0/, ''); }
+function fmtPct(p) { return (p == null || isNaN(p) ? 0 : p).toFixed(3).replace(/^0/, ''); }
 function fmtRecord(w, l, t) {
   if (t) return w + '-' + l + '-' + t;
   return w + '-' + l;
@@ -580,7 +580,7 @@ function computePlayoffs(data) {
       wins: s.wins, losses: s.losses, ties: s.ties || 0,
       divWins: s.divWins, divLosses: s.divLosses, divTies: s.divTies || 0,
       confWins: s.confWins, confLosses: s.confLosses, confTies: s.confTies || 0,
-      pointsFor: s.pointsFor, pointsAgainst: s.pointsAgainst,
+      pointsFor: Number(s.pointsFor) || 0, pointsAgainst: Number(s.pointsAgainst) || 0,
     };
   });
 
@@ -717,7 +717,7 @@ function render(data) {
                       <td>${t.losses}</td>
                       ${dTeams.some(tm => tm.ties) ? `<td>${t.ties || 0}</td>` : ''}
                       <td>${fmtPct(pct)}</td>
-                      <td>${t.pointsFor.toFixed(1)}</td>
+                      <td>${(t.pointsFor || 0).toFixed(1)}</td>
                     </tr>`;
                   }).join('')}
                 </tbody>
