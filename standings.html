@@ -282,49 +282,21 @@
 
     .divider { border: none; border-top: 1px solid var(--border); margin: 0; }
 
-    /* Playoff Picture banner */
+    /* Playoff Picture link */
     .playoff-banner {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: linear-gradient(135deg, #1a0a00 0%, #2d1400 50%, #3d1a00 100%);
-      border: 2px solid #e8a020;
-      border-radius: 8px;
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      text-decoration: none;
-      transition: background .2s, border-color .2s, transform .1s;
-      flex-wrap: wrap;
+      display: block;
       text-align: center;
+      text-decoration: none;
+      margin-bottom: 28px;
+      transition: opacity .15s;
     }
-    .playoff-banner:hover {
-      background: linear-gradient(135deg, #2a1200 0%, #4a1e00 50%, #5a2500 100%);
-      border-color: #ffb830;
-      transform: translateY(-1px);
-    }
-    .playoff-banner:active { transform: translateY(0); }
-    .playoff-banner-icon { font-size: 28px; line-height: 1; }
-    .playoff-banner-text { display: flex; flex-direction: column; gap: 2px; }
+    .playoff-banner:hover { opacity: .75; }
     .playoff-banner-label {
-      font-size: clamp(18px, 4.5vw, 26px);
+      font-size: clamp(22px, 5vw, 32px);
       font-weight: 900;
       color: #e8a020;
-      letter-spacing: .05em;
+      letter-spacing: .04em;
       text-transform: uppercase;
-      line-height: 1.1;
-    }
-    .playoff-banner-sub {
-      font-size: 11px;
-      color: rgba(232,160,32,.65);
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-    .playoff-banner-arrow {
-      font-size: 22px;
-      color: #e8a020;
-      font-weight: 900;
-      margin-left: 4px;
     }
 
     /* View tabs */
@@ -452,12 +424,7 @@
   <h2 class="block-heading">League Standings</h2>
 
   <a href="playoff.html" class="playoff-banner">
-    <span class="playoff-banner-icon">🏈</span>
-    <span class="playoff-banner-text">
-      <span class="playoff-banner-label">Playoff Picture</span>
-      <span class="playoff-banner-sub">Seeds · Wild Card Race · Division Leaders</span>
-    </span>
-    <span class="playoff-banner-arrow">→</span>
+    <span class="playoff-banner-label">Playoff Picture →</span>
   </a>
 
   <div class="view-tabs">
@@ -735,15 +702,85 @@
 
   function confClass(confId) { return confId==='afc'?'conf-afc':'conf-nfc'; }
 
-  function buildCard(headerText, sortedTeams, standings, confId) {
+  // ── Clinch computation ─────────────────────────────────────────
+  function computeClinch(standings, matchups) {
+    const sMap = {};
+    standings.forEach(s => { sMap[s.teamId] = s; });
+    const W = id => (sMap[id] ? sMap[id].wins  : 0) || 0;
+    const L = id => (sMap[id] ? sMap[id].losses : 0) || 0;
+
+    const nameToId = {};
+    leagueData.teams.forEach(t => { nameToId[t.name] = t.id; });
+
+    const rem = {};
+    standings.forEach(s => { rem[s.teamId] = 0; });
+    (matchups || []).forEach(m => {
+      if (m.homeScore == null) {
+        const h = nameToId[m.homeTeam], a = nameToId[m.awayTeam];
+        if (h) rem[h] = (rem[h]||0) + 1;
+        if (a) rem[a] = (rem[a]||0) + 1;
+      }
+    });
+
+    const clinchOneSeed = new Set();
+    const clinchDiv     = new Set();
+    const clinchPlayoff = new Set();
+
+    for (const div of leagueData.divisions) {
+      const ids = leagueData.teams.filter(t => t.divId === div.id).map(t => t.id);
+      const sorted = [...ids].sort((a, b) => W(b) - W(a) || L(a) - L(b));
+      if (sorted.length < 2) continue;
+      const leader = sorted[0];
+      const canCatch = sorted.slice(1).some(id => W(leader) <= W(id) + (rem[id]||0));
+      if (!canCatch) clinchDiv.add(leader);
+    }
+
+    for (const conf of leagueData.conferences) {
+      const confDivs = leagueData.divisions.filter(d => d.confId === conf.id);
+      const divWinnerIds = new Set();
+      const divWinners = [];
+      for (const div of confDivs) {
+        const ids = leagueData.teams.filter(t => t.divId === div.id).map(t => t.id);
+        const sorted = [...ids].sort((a, b) => W(b) - W(a) || L(a) - L(b));
+        if (sorted[0]) { divWinners.push(sorted[0]); divWinnerIds.add(sorted[0]); }
+      }
+      divWinners.sort((a, b) => W(b) - W(a) || L(a) - L(b));
+      const allConfIds = confDivs.flatMap(d => leagueData.teams.filter(t => t.divId === d.id).map(t => t.id));
+      const wcPool = allConfIds.filter(id => !divWinnerIds.has(id))
+                               .sort((a, b) => W(b) - W(a) || L(a) - L(b));
+      const eighth = wcPool[3];
+      if (eighth) {
+        const eighthMax = W(eighth) + (rem[eighth]||0);
+        [...divWinners, ...wcPool.slice(0, 3)].forEach(id => {
+          if (W(id) > eighthMax) clinchPlayoff.add(id);
+        });
+      }
+      if (divWinners.length >= 2) {
+        const top = divWinners[0];
+        const canCatch = divWinners.slice(1).some(id => W(top) <= W(id) + (rem[id]||0));
+        if (!canCatch && clinchDiv.has(top)) clinchOneSeed.add(top);
+      }
+    }
+
+    return { clinchOneSeed, clinchDiv, clinchPlayoff };
+  }
+
+  function buildCard(headerText, sortedTeams, standings, confId, clinch) {
     const sMap = {}; standings.forEach(s => sMap[s.teamId]=s);
+    const { clinchOneSeed, clinchDiv, clinchPlayoff } = clinch || {};
     const rows = sortedTeams.map((team,i) => {
       const s = sMap[team.id]||{};
       const played = (s.wins|0)+(s.losses|0);
       const p = played ? ((s.wins|0)/played).toFixed(3).replace(/^0/,'') : '.000';
       const abbr = TEAM_ABBR[team.name]||team.name;
       const dk   = window._claimUsernames && window._claimUsernames[team.id];
-      const disp = dk ? `${abbr}<br><span style="color:#e8a020;font-size:10px">${escHtml(dk)}</span>` : abbr;
+      const badge = clinchOneSeed && clinchOneSeed.has(team.id) ? ' <b style="color:#e8a020;font-size:11px;font-weight:900">Z</b>'
+                  : clinchDiv     && clinchDiv.has(team.id)     ? ' <b style="color:#60a5fa;font-size:11px;font-weight:900">Y</b>'
+                  : clinchPlayoff && clinchPlayoff.has(team.id) ? ' <b style="color:#2ecc71;font-size:11px;font-weight:900">X</b>'
+                  : '';
+      const disp = dk
+        ? `${abbr}${badge}<br><span style="color:#e8a020;font-size:10px">${escHtml(dk)}</span>`
+        : `${abbr}${badge}`;
       return `<tr>
         <td><span class="rank-num">${i+1}</span>${disp}</td>
         <td>${s.wins|0}-${s.losses|0}</td><td class="win-pct">${p}</td>
@@ -766,12 +803,13 @@
     grid.innerHTML = ''; grid.style.maxWidth = ''; grid.style.margin = '';
     const sMap = {}; standings.forEach(s => sMap[s.teamId]=s);
     const nbm  = _nameById();
+    const clinch = computeClinch(standings, allMatchups);
 
     if (currentView === 'league') {
       grid.style.gridTemplateColumns = '1fr';
       grid.style.maxWidth = '75%'; grid.style.margin = '0 auto';
       grid.appendChild(buildCard('Overall League Standings',
-        _sortCross(leagueData.teams, sMap, allMatchups, nbm), standings, null));
+        _sortCross(leagueData.teams, sMap, allMatchups, nbm), standings, null, clinch));
 
     } else if (currentView === 'conference') {
       grid.style.gridTemplateColumns = '1fr';
@@ -782,7 +820,7 @@
         banner.className = 'conf-banner';
         banner.innerHTML = `<div class="conf-banner-label ${confClass(conf.id)}">${conf.name}</div><div class="conf-banner-line"></div>`;
         grid.appendChild(banner);
-        grid.appendChild(buildCard(conf.name, _sortCross(confTeams,sMap,allMatchups,nbm), standings, conf.id));
+        grid.appendChild(buildCard(conf.name, _sortCross(confTeams,sMap,allMatchups,nbm), standings, conf.id, clinch));
       }
 
     } else if (currentView === 'division') {
@@ -799,7 +837,7 @@
         }
         const divTeams = leagueData.teams.filter(t=>t.divId===div.id);
         grid.appendChild(buildCard(`${conf.name} ${div.name}`,
-          _sortDiv(divTeams, sMap, allMatchups, nbm), standings, conf.id));
+          _sortDiv(divTeams, sMap, allMatchups, nbm), standings, conf.id, clinch));
       }
 
     }
