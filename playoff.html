@@ -345,6 +345,15 @@ function build(standings, matchups, usernames) {
     }
   }
 
+  // Manual Y overrides — usernames that have clinched their division
+  const Y_OVERRIDES = ['mdougherty88'];
+  for (const [id, uname] of Object.entries(usernames)) {
+    if (Y_OVERRIDES.includes(uname)) {
+      clinchDiv.add(id);
+      clinchPlayoff.delete(id);
+    }
+  }
+
   return { all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinchPlayoff, playoffIds };
 }
 

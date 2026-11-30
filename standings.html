@@ -762,6 +762,16 @@
       }
     }
 
+    // Manual Y overrides — usernames that have clinched their division
+    const Y_OVERRIDES = ['mdougherty88'];
+    const usernames = window._claimUsernames || {};
+    for (const [id, uname] of Object.entries(usernames)) {
+      if (Y_OVERRIDES.includes(uname)) {
+        clinchDiv.add(id);
+        clinchPlayoff.delete(id);
+      }
+    }
+
     return { clinchOneSeed, clinchDiv, clinchPlayoff };
   }
 
