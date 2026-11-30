@@ -347,9 +347,10 @@
       color: var(--text-dim);
       cursor: pointer;
       transition: background .15s, color .15s, border-color .15s;
-      flex: 1;
-      min-width: 80px;
       text-align: center;
+    }
+    @media (max-width: 520px) {
+      .view-tab { flex: 1; min-width: 0; }
     }
     .view-tab:hover { border-color: var(--accent); color: var(--accent); }
     .view-tab.active {

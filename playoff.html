@@ -337,12 +337,11 @@ function build(standings, matchups, usernames) {
     const divWinnerIds = new Set(seeds[conf].filter(s => s.type === 'div').map(s => s.id));
     const wcCandidates = confTeams.filter(t => !divWinnerIds.has(t.id))
                                    .sort((a, b) => b.w - a.w || a.l - b.l);
-    const seventhSeed = seeds[conf][6];
     const eighthPlace = wcCandidates[3];
-    if (seventhSeed && eighthPlace) {
-      if (seventhSeed.w > n(eighthPlace.w) + (rem[eighthPlace.id] || 0)) {
-        for (const s of seeds[conf]) clinchPlayoff.add(s.id);
-      }
+    if (!eighthPlace) continue;
+    const eighthMax = n(eighthPlace.w) + (rem[eighthPlace.id] || 0);
+    for (const s of seeds[conf]) {
+      if (s.w > eighthMax) clinchPlayoff.add(s.id);
     }
   }
 
