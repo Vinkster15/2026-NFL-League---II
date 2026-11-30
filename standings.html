@@ -538,38 +538,6 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
-  // ── Bootstrap cache (sessionStorage, 3-min TTL) ───────────────
-  const _CACHE_KEY = 'gfl2_boot';
-  const _CACHE_TTL = 3 * 60 * 1000;
-  function _cacheLoad() {
-    try {
-      const r = sessionStorage.getItem(_CACHE_KEY);
-      if (!r) return null;
-      const { ts, d } = JSON.parse(r);
-      return Date.now() - ts < _CACHE_TTL ? d : null;
-    } catch(e) { return null; }
-  }
-  function _cacheSave(d) {
-    try { sessionStorage.setItem(_CACHE_KEY, JSON.stringify({ ts: Date.now(), d })); } catch(e) {}
-  }
-  function _applyBoot(d) {
-    claimedTeams           = d.claims    || {};
-    window._claimUsernames = d.usernames || {};
-    if (d.standings && d.standings.length) leagueData.standings = d.standings;
-    if (d.matchups  && d.matchups.length)  allMatchups          = d.matchups;
-  }
-  function _fetchBoot() {
-    return fetch(GOOGLE_SHEETS_CONFIG.APPS_SCRIPT_URL + '?action=bootstrap')
-      .then(r => r.json());
-  }
-  async function _ensureStandings() {
-    if (leagueData.standings !== MOCK_LEAGUE.standings && leagueData.standings.length) return;
-    try {
-      const d = await fetch(GOOGLE_SHEETS_CONFIG.APPS_SCRIPT_URL + '?action=standings').then(r => r.json());
-      if (d.success && d.standings && d.standings.length) leagueData.standings = d.standings;
-    } catch(e) { console.warn('standings fallback failed', e); }
-  }
-
   // ── Data loading (non-live fallback only) ─────────────────────
   function _loadClaimsLocal() {
     try { claimedTeams = JSON.parse(localStorage.getItem('gfl2_claimed') || '{}');
@@ -791,24 +759,19 @@
 
     if (!isLive()) { _loadClaimsLocal(); _render(); return; }
 
-    const cached = _cacheLoad();
-    if (cached) {
-      // Instant render from cache
-      _applyBoot(cached);
-      await _ensureStandings();
-      _render();
-      // Revalidate in background
-      _fetchBoot().then(async d => {
-        if (d.success) { _cacheSave(d); _applyBoot(d); await _ensureStandings(); _render(); }
-      }).catch(() => {});
-    } else {
-      try {
-        const d = await _fetchBoot();
-        if (d.success) { _cacheSave(d); _applyBoot(d); }
-      } catch(e) { console.warn('boot failed', e); }
-      await _ensureStandings();
-      _render();
-    }
+    try {
+      const base = GOOGLE_SHEETS_CONFIG.APPS_SCRIPT_URL;
+      const [sResp, mResp, cResp] = await Promise.all([
+        fetch(base + '?action=standings').then(r => r.json()),
+        fetch(base + '?action=matchups').then(r => r.json()),
+        fetch(base + '?action=claims').then(r => r.json()),
+      ]);
+      claimedTeams           = cResp.claims    || {};
+      window._claimUsernames = cResp.usernames || {};
+      if (sResp.success && sResp.standings && sResp.standings.length) leagueData.standings = sResp.standings;
+      if (mResp.success && mResp.matchups  && mResp.matchups.length)  allMatchups          = mResp.matchups;
+    } catch(e) { console.warn('boot failed', e); }
+    _render();
   }
 
   boot();
