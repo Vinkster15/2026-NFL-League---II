@@ -55,6 +55,7 @@
     .seed-rec{font-size:14px;font-weight:700;color:var(--dim);white-space:nowrap;text-align:right}
     .clinch-z{color:var(--gold);font-weight:900;font-size:12px;margin-left:4px}
     .clinch-y{color:var(--blue);font-weight:900;font-size:12px;margin-left:4px}
+    .clinch-x{color:#2ecc71;font-weight:900;font-size:12px;margin-left:4px}
     /* division standings */
     .div-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
     .div-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
@@ -302,32 +303,53 @@ function build(standings, matchups, usernames) {
     ];
   }
 
-  // Clinch symbols
+  // Clinch symbols:
+  // Z = clinched #1 seed in conference
+  // Y = clinched division
+  // X = clinched a playoff spot
   const playoffIds = new Set([
     ...seeds.afc.map(s => s.id),
     ...seeds.nfc.map(s => s.id),
   ]);
-  const clinchDiv = new Set();
+  const clinchOneSeed = new Set();
+  const clinchDiv     = new Set();
   const clinchPlayoff = new Set();
+
+  // Y: division clinch — leader already has more wins than 2nd can ever get
   for (const [div, sorted] of Object.entries(divs)) {
     const leader = sorted[0];
-    if (rem[leader.id] === 0) {
-      const leaderPct = pct(leader.w, leader.l, leader.t);
-      const canBeat = sorted.slice(1).some(t => {
-        const bestPct = pct(t.w + rem[t.id], t.l, t.t);
-        return bestPct >= leaderPct;
-      });
-      if (!canBeat) clinchDiv.add(leader.id);
+    const canAnyoneCatch = sorted.slice(1).some(t => leader.w <= n(t.w) + (rem[t.id] || 0));
+    if (!canAnyoneCatch) clinchDiv.add(leader.id);
+  }
+
+  // Z: 1-seed clinch — top div winner per conf can't be caught by any other div winner
+  for (const conf of ['afc','nfc']) {
+    const divWinners = seeds[conf].filter(s => s.type === 'div');
+    if (divWinners.length < 2) continue;
+    const top = divWinners[0];
+    const canAnyoneCatch = divWinners.slice(1).some(dw => top.w <= n(dw.w) + (rem[dw.id] || 0));
+    if (!canAnyoneCatch && clinchDiv.has(top.id)) clinchOneSeed.add(top.id);
+  }
+
+  // X: playoff clinch — 7th seed's wins exceed 8th place's max possible wins
+  for (const conf of ['afc','nfc']) {
+    const confTeams = all.filter(t => TEAMS[t.id] && TEAMS[t.id].conf === conf);
+    const divWinnerIds = new Set(seeds[conf].filter(s => s.type === 'div').map(s => s.id));
+    const wcCandidates = confTeams.filter(t => !divWinnerIds.has(t.id))
+                                   .sort((a, b) => b.w - a.w || a.l - b.l);
+    const seventhSeed = seeds[conf][6];
+    const eighthPlace = wcCandidates[3];
+    if (seventhSeed && eighthPlace) {
+      if (seventhSeed.w > n(eighthPlace.w) + (rem[eighthPlace.id] || 0)) {
+        for (const s of seeds[conf]) clinchPlayoff.add(s.id);
+      }
     }
   }
-  for (const id of playoffIds) {
-    if (rem[id] === 0) clinchPlayoff.add(id);
-  }
 
-  return { all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff, playoffIds };
+  return { all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinchPlayoff, playoffIds };
 }
 
-function render({ all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff }) {
+function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinchPlayoff }) {
   const out = document.getElementById('content');
   out.innerHTML = '';
 
@@ -335,8 +357,9 @@ function render({ all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff }) {
   const legendDiv = document.createElement('div');
   legendDiv.className = 'legend';
   legendDiv.innerHTML = `
-    <span><b style="color:var(--gold)">Z</b> – Clinched division</span>
-    <span><b style="color:var(--blue)">Y</b> – Clinched playoff spot</span>
+    <span><b style="color:var(--gold)">Z</b> – Clinched 1 seed</span>
+    <span><b style="color:var(--blue)">Y</b> – Clinched division</span>
+    <span><b style="color:#2ecc71">X</b> – Clinched playoff spot</span>
     <span><b style="color:var(--gold)">1–4</b> – Division seeds</span>
     <span><b style="color:var(--blue)">5–7</b> – Wild card seeds</span>
     <span><b style="color:var(--dim)">GB</b> – Games back from WC3 cutline</span>
@@ -365,8 +388,9 @@ function render({ all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff }) {
     seeds[conf].forEach((t, i) => {
       const seed = i + 1;
       const isDiv = t.type === 'div';
-      const hasZ = clinchDiv.has(t.id);
-      const hasY = !hasZ && clinchPlayoff.has(t.id);
+      const hasZ = clinchOneSeed.has(t.id);
+      const hasY = !hasZ && clinchDiv.has(t.id);
+      const hasX = !hasZ && !hasY && clinchPlayoff.has(t.id);
 
       const row = document.createElement('div');
       row.className = `seed-row ${isDiv ? 'div-seed' : 'wc-seed'}`;
@@ -378,6 +402,7 @@ function render({ all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff }) {
             ${t.name}
             ${hasZ ? '<span class="clinch-z">Z</span>' : ''}
             ${hasY ? '<span class="clinch-y">Y</span>' : ''}
+            ${hasX ? '<span class="clinch-x">X</span>' : ''}
           </div>
           ${t.owner ? `<div class="seed-owner">${t.owner}</div>` : ''}
         </div>
@@ -423,8 +448,12 @@ function render({ all, divs, seeds, wcPool, rem, clinchDiv, clinchPlayoff }) {
       const tr = document.createElement('tr');
       if (i === 0) tr.className = 'leader';
       const ownerTag = t.owner ? `<br><span style="font-size:10px;color:var(--gold);font-weight:400">${t.owner}</span>` : '';
+      const divClinchTag = clinchOneSeed.has(t.id) ? ' <b style="color:var(--gold);font-size:11px">Z</b>'
+                         : clinchDiv.has(t.id)     ? ' <b style="color:var(--blue);font-size:11px">Y</b>'
+                         : clinchPlayoff.has(t.id) ? ' <b style="color:#2ecc71;font-size:11px">X</b>'
+                         : '';
       tr.innerHTML = `
-        <td>${shortName(t.name)}${clinchDiv.has(t.id) ? ' <b style="color:var(--gold);font-size:11px">Z</b>' : ''}${ownerTag}</td>
+        <td>${shortName(t.name)}${divClinchTag}${ownerTag}</td>
         <td>${t.w}</td><td>${t.l}</td>${hasTies ? `<td>${t.t}</td>` : ''}
         <td>${fmt3(pct(t.w, t.l, t.t))}</td>
         <td>${t.pf.toFixed(1)}</td>
