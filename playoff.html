@@ -72,6 +72,17 @@
     .spin{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
     @keyframes spin{to{transform:rotate(360deg)}}
     footer{border-top:1px solid var(--border);padding:20px;text-align:center;font-size:12px;color:var(--muted);margin-top:40px}
+    /* tiebreaker dropdown */
+    .tb-details{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:20px}
+    .tb-summary{padding:12px 16px;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+    .tb-summary::-webkit-details-marker{display:none}
+    .tb-summary::before{content:'▶';font-size:10px;transition:transform .2s}
+    details[open] .tb-summary::before{transform:rotate(90deg)}
+    .tb-body{padding:4px 16px 16px;font-size:13px;line-height:1.65;color:var(--dim)}
+    .tb-body h3{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin:12px 0 6px}
+    .tb-body h3.afc-h{color:#e74c3c}
+    .tb-body p{margin-bottom:6px}
+    .tb-body strong{color:var(--text)}
   </style>
 </head>
 <body>
@@ -144,6 +155,33 @@ const DIV_NAMES = {
 // build name→id reverse map
 const NAME_TO_ID = {};
 for (const [id, t] of Object.entries(TEAMS)) NAME_TO_ID[t.name] = id;
+
+const FINAL_SEEDS = {
+  afc: [
+    { id: 't12', type: 'div' }, // 1. New York Jets
+    { id: 't14', type: 'div' }, // 2. Kansas City Chiefs
+    { id: 't04', type: 'div' }, // 3. Pittsburgh Steelers
+    { id: 't06', type: 'div' }, // 4. Indianapolis Colts
+    { id: 't09', type: 'wc'  }, // 5. Buffalo Bills
+    { id: 't16', type: 'wc'  }, // 6. Los Angeles Chargers
+    { id: 't08', type: 'wc'  }, // 7. Tennessee Titans
+  ],
+  nfc: [
+    { id: 't26', type: 'div' }, // 1. New York Giants
+    { id: 't31', type: 'div' }, // 2. San Francisco 49ers
+    { id: 't24', type: 'div' }, // 3. Tampa Bay Buccaneers
+    { id: 't17', type: 'div' }, // 4. Chicago Bears
+    { id: 't27', type: 'wc'  }, // 5. Philadelphia Eagles
+    { id: 't29', type: 'wc'  }, // 6. Arizona Cardinals
+    { id: 't22', type: 'wc'  }, // 7. Carolina Panthers
+  ],
+};
+const FINAL_CLINCH = {
+  't12': 'Z', 't14': 'Y', 't04': 'Y', 't06': 'Y',
+  't09': 'X', 't16': 'X', 't08': 'X',
+  't26': 'Z', 't31': 'Y', 't24': 'Y', 't17': 'Y',
+  't27': 'X', 't29': 'X', 't22': 'X',
+};
 
 // safe number helper
 function n(v) { const x = Number(v); return isNaN(x) ? 0 : x; }
@@ -361,6 +399,30 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   const out = document.getElementById('content');
   out.innerHTML = '';
 
+  // ── Tiebreaker Explanation Dropdown ─────────────────────────
+  const tbDetails = document.createElement('details');
+  tbDetails.className = 'tb-details';
+  tbDetails.innerHTML = `
+    <summary class="tb-summary">Playoff Tiebreaker Explanation</summary>
+    <div class="tb-body">
+      <h3 class="afc-h">AFC Seeding</h3>
+      <p><strong>#1 Seed — New York Jets (15-2) over Kansas City Chiefs (15-2):</strong> Both teams finished 15-2 overall. Tiebreaker 1 (head-to-head): the Jets beat the Chiefs in Week 9 (105.82–93.86). Jets earn the #1 seed; Chiefs get #2.</p>
+      <p><strong>#3 Seed — Pittsburgh Steelers (11-6) over Indianapolis Colts (11-6):</strong> Both division winners finished 11-6. Tiebreaker 1 (head-to-head): Pittsburgh beat Indianapolis in Week 5 (122.26–102.22). Steelers earn the #3 seed; Colts get #4.</p>
+      <p><strong>Wild Card #5 — Buffalo Bills (12-5):</strong> Best record among all non-division winners in the AFC. No tiebreaker needed.</p>
+      <p><strong>Wild Card #6 — Los Angeles Chargers (11-6):</strong> Second-best record among AFC non-division winners. No tiebreaker needed.</p>
+      <p><strong>Wild Card #7 — Tennessee Titans (9-8) over New England Patriots (9-8):</strong> Both teams finished 9-8 — better than the remaining 8-9 teams (Baltimore, Jacksonville, Denver), who are automatically eliminated. Tiebreaker 1 (head-to-head): Tennessee and New England never played each other. Tiebreaker 2 (conference record): Tennessee 6-6 (.500) vs. New England 5-7 (.417) — Titans win and claim the final playoff spot.</p>
+
+      <h3>NFC Seeding</h3>
+      <p><strong>NFC East Division Winner — New York Giants (12-5) over Philadelphia Eagles (12-5):</strong> Both teams finished 12-5. Tiebreaker 1 (head-to-head within division): split 1-1 — Giants won Week 9 (119.66–108.28), Eagles won Week 18 (114.02–106.60). Tiebreaker 2 (division record): Giants 5-1 vs. Eagles 3-3 — Giants win the division title.</p>
+      <p><strong>NFC West Division Winner — San Francisco 49ers (11-6) over Arizona Cardinals (11-6):</strong> Both teams finished 11-6. Tiebreaker 1 (head-to-head within division): 49ers won both matchups — Week 3 (146.20–130.76) and Week 18 (150.18–144.18). 49ers take the NFC West; Cardinals fall to a wild card spot.</p>
+      <p><strong>Division seeds 3 &amp; 4:</strong> Tampa Bay Buccaneers (10-7) earn the #3 seed; Chicago Bears (9-8) earn the #4 seed — no tiebreakers needed among the remaining division winners.</p>
+      <p><strong>Wild Card #5 — Philadelphia Eagles (12-5):</strong> Best record among NFC non-division winners after losing the NFC East title. No tiebreaker needed.</p>
+      <p><strong>Wild Card #6 — Arizona Cardinals (11-6):</strong> Second-best record among NFC non-division winners. No tiebreaker needed.</p>
+      <p><strong>Wild Card #7 — Carolina Panthers (9-8) over Washington Commanders (9-8):</strong> Both finished 9-8 — better than the remaining 8-9 teams (Dallas, etc.), who are automatically eliminated. Tiebreaker 1 (head-to-head): Carolina and Washington never played each other. Tiebreaker 2 (conference record): Carolina 7-5 (.583) vs. Washington 5-7 (.417) — Panthers claim the final playoff spot.</p>
+    </div>
+  `;
+  out.appendChild(tbDetails);
+
   // ── Legend ──────────────────────────────────────────────────
   const legendDiv = document.createElement('div');
   legendDiv.className = 'legend';
@@ -475,77 +537,21 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   }
   out.appendChild(divGrid);
 
-  // ── Wild Card Race ──────────────────────────────────────────
-  const wcLabel = document.createElement('div');
-  wcLabel.className = 'section-label';
-  wcLabel.textContent = 'Wild Card Race';
-  out.appendChild(wcLabel);
-
-  const wcRow = document.createElement('div');
-  wcRow.className = 'conf-row';
-
-  for (const conf of ['afc','nfc']) {
-    const card = document.createElement('div');
-    card.className = 'conf-card';
-
-    const head = document.createElement('div');
-    head.className = `conf-head ${conf}`;
-    head.textContent = conf.toUpperCase() + ' Wild Card Race';
-    card.appendChild(head);
-
-    const pool = wcPool[conf];
-    const cutoff = pool[2]; // current WC3
-
-    pool.slice(0, 8).forEach((t, i) => {
-      const inPlayoffs = i < 3;
-      const gLeft = rem[t.id] || 0;
-
-      // Games Back from WC3 cutline: ((cutoff.W - t.W) + (t.L - cutoff.L)) / 2
-      const gb = cutoff ? ((n(cutoff.w) - n(t.w)) + (n(t.l) - n(cutoff.l))) / 2 : 0;
-      const gbFmt = gb === 0 ? '0' : (gb % 1 === 0 ? gb.toFixed(0) : gb.toFixed(1));
-
-      let status = '';
-      if (inPlayoffs) {
-        status = gLeft === 0
-          ? `<span style="color:var(--green);font-weight:700">✓ Season complete — in</span>`
-          : `<span style="color:var(--blue)">Currently WC${i+1} · ${gLeft} GL</span>`;
-      } else {
-        if (gLeft === 0) {
-          status = `<span style="color:var(--red);font-weight:700">✗ Season complete — out</span>`;
-        } else if (cutoff && n(t.w) + gLeft < n(cutoff.w)) {
-          status = `<span style="color:var(--red)">✗ Eliminated (${gbFmt} GB)</span>`;
-        } else {
-          status = `<span style="color:var(--dim)">${gbFmt} GB from WC3 · ${gLeft} GL · needs wins + help</span>`;
-        }
-      }
-
-      const row = document.createElement('div');
-      row.className = 'seed-row';
-      row.style.background = inPlayoffs ? 'rgba(96,165,250,.04)' : '';
-      row.innerHTML = `
-        <div class="seed-num" style="font-size:14px;color:${inPlayoffs ? 'var(--blue)' : 'var(--muted)'}">
-          ${inPlayoffs ? 'WC'+(i+1) : '#'+(i+1)}
-        </div>
-        <div class="seed-info">
-          <div class="seed-name" style="font-size:13px">${t.name}${t.owner ? ` <span style="font-size:11px;color:var(--muted);font-weight:400">(${t.owner})</span>` : ''}</div>
-          <div style="font-size:12px;margin-top:2px">${status}</div>
-        </div>
-        <div style="text-align:right">
-          <div class="seed-rec" style="font-size:13px">${rec(t.w, t.l, t.t)}</div>
-        </div>
-      `;
-      card.appendChild(row);
-    });
-
-    wcRow.appendChild(card);
-  }
-  out.appendChild(wcRow);
 }
 
 (async () => {
   try {
     const { standings, matchups, usernames } = await load();
     const data = build(standings, matchups, usernames);
+    // Inject finalized seeds and clinch labels
+    const sMap2 = {};
+    for (const t of data.all) sMap2[t.id] = t;
+    for (const conf of ['afc', 'nfc']) {
+      data.seeds[conf] = FINAL_SEEDS[conf].map(s => ({ ...sMap2[s.id], type: s.type }));
+    }
+    data.clinchOneSeed = new Set(Object.entries(FINAL_CLINCH).filter(([,v])=>v==='Z').map(([k])=>k));
+    data.clinchDiv     = new Set(Object.entries(FINAL_CLINCH).filter(([,v])=>v==='Y').map(([k])=>k));
+    data.clinchPlayoff = new Set(Object.entries(FINAL_CLINCH).filter(([,v])=>v==='X').map(([k])=>k));
     document.getElementById('status').style.display = 'none';
     document.getElementById('content').style.display = '';
     render(data);

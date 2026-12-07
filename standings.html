@@ -702,76 +702,17 @@
 
   function confClass(confId) { return confId==='afc'?'conf-afc':'conf-nfc'; }
 
-  // ── Clinch computation ─────────────────────────────────────────
+  // ── Clinch computation (hardcoded — season finalized) ─────────
+  const FINAL_CLINCH_STANDINGS = {
+    't12': 'Z', 't14': 'Y', 't04': 'Y', 't06': 'Y',
+    't09': 'X', 't16': 'X', 't08': 'X',
+    't26': 'Z', 't31': 'Y', 't24': 'Y', 't17': 'Y',
+    't27': 'X', 't29': 'X', 't22': 'X',
+  };
   function computeClinch(standings, matchups) {
-    const sMap = {};
-    standings.forEach(s => { sMap[s.teamId] = s; });
-    const W = id => (sMap[id] ? sMap[id].wins  : 0) || 0;
-    const L = id => (sMap[id] ? sMap[id].losses : 0) || 0;
-
-    const nameToId = {};
-    leagueData.teams.forEach(t => { nameToId[t.name] = t.id; });
-
-    const rem = {};
-    standings.forEach(s => { rem[s.teamId] = 0; });
-    (matchups || []).forEach(m => {
-      if (m.homeScore == null) {
-        const h = nameToId[m.homeTeam], a = nameToId[m.awayTeam];
-        if (h) rem[h] = (rem[h]||0) + 1;
-        if (a) rem[a] = (rem[a]||0) + 1;
-      }
-    });
-
-    const clinchOneSeed = new Set();
-    const clinchDiv     = new Set();
-    const clinchPlayoff = new Set();
-
-    for (const div of leagueData.divisions) {
-      const ids = leagueData.teams.filter(t => t.divId === div.id).map(t => t.id);
-      const sorted = [...ids].sort((a, b) => W(b) - W(a) || L(a) - L(b));
-      if (sorted.length < 2) continue;
-      const leader = sorted[0];
-      const canCatch = sorted.slice(1).some(id => W(leader) <= W(id) + (rem[id]||0));
-      if (!canCatch) clinchDiv.add(leader);
-    }
-
-    for (const conf of leagueData.conferences) {
-      const confDivs = leagueData.divisions.filter(d => d.confId === conf.id);
-      const divWinnerIds = new Set();
-      const divWinners = [];
-      for (const div of confDivs) {
-        const ids = leagueData.teams.filter(t => t.divId === div.id).map(t => t.id);
-        const sorted = [...ids].sort((a, b) => W(b) - W(a) || L(a) - L(b));
-        if (sorted[0]) { divWinners.push(sorted[0]); divWinnerIds.add(sorted[0]); }
-      }
-      divWinners.sort((a, b) => W(b) - W(a) || L(a) - L(b));
-      const allConfIds = confDivs.flatMap(d => leagueData.teams.filter(t => t.divId === d.id).map(t => t.id));
-      const wcPool = allConfIds.filter(id => !divWinnerIds.has(id))
-                               .sort((a, b) => W(b) - W(a) || L(a) - L(b));
-      const eighth = wcPool[3];
-      if (eighth) {
-        const eighthMax = W(eighth) + (rem[eighth]||0);
-        [...divWinners, ...wcPool.slice(0, 3)].forEach(id => {
-          if (W(id) > eighthMax) clinchPlayoff.add(id);
-        });
-      }
-      if (divWinners.length >= 2) {
-        const top = divWinners[0];
-        const canCatch = divWinners.slice(1).some(id => W(top) <= W(id) + (rem[id]||0));
-        if (!canCatch && clinchDiv.has(top)) clinchOneSeed.add(top);
-      }
-    }
-
-    // Manual Y overrides — usernames that have clinched their division
-    const Y_OVERRIDES = ['mdougherty88'];
-    const usernames = window._claimUsernames || {};
-    for (const [id, uname] of Object.entries(usernames)) {
-      if (Y_OVERRIDES.includes(uname)) {
-        clinchDiv.add(id);
-        clinchPlayoff.delete(id);
-      }
-    }
-
+    const clinchOneSeed = new Set(Object.entries(FINAL_CLINCH_STANDINGS).filter(([,v])=>v==='Z').map(([k])=>k));
+    const clinchDiv     = new Set(Object.entries(FINAL_CLINCH_STANDINGS).filter(([,v])=>v==='Y').map(([k])=>k));
+    const clinchPlayoff = new Set(Object.entries(FINAL_CLINCH_STANDINGS).filter(([,v])=>v==='X').map(([k])=>k));
     return { clinchOneSeed, clinchDiv, clinchPlayoff };
   }
 
