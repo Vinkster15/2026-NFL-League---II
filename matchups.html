@@ -863,6 +863,7 @@
     if (!byeBox) return;
     const sections = [];
     group.weeks.forEach(w => {
+      if (w > 18) return; // no bye box for playoff rounds
       const weekGames = window._matchups.filter(m => Number(m.week) === w);
       const playingTeams = new Set();
       weekGames.forEach(m => { playingTeams.add(m.homeTeam); playingTeams.add(m.awayTeam); });
@@ -920,7 +921,7 @@
         tbody.appendChild(headerTr);
       }
 
-      const { motwKey, divKeys } = computeMatchupFlags(weekMatchups);
+      const { motwKey, divKeys } = w > 18 ? { motwKey: null, divKeys: new Set() } : computeMatchupFlags(weekMatchups);
 
       // Sort: MOTW first → regular → divisional last
       const sortedMatchups = [...weekMatchups].sort((a, b) => {

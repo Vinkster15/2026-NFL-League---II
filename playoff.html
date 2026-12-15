@@ -455,6 +455,27 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   wcDetails.innerHTML = wcHtml;
   out.appendChild(wcDetails);
 
+  // ── Divisional Round Matchups Dropdown ──────────────────────
+  // Seeds that advanced from Wild Card: AFC 1,2,4,6 · NFC 1,2,5,6
+  // Reseeded NFL-style: #1 plays lowest remaining seed, other two play each other.
+  const DIV_ROUND = {
+    afc: [[0, 5], [1, 3]], // #1 NYJ v #6 LAC · #2 KC v #4 IND
+    nfc: [[0, 5], [1, 4]], // #1 NYG v #6 ARI · #2 SF v #5 PHI
+  };
+  const divDetails = document.createElement('details');
+  divDetails.className = 'tb-details';
+  let divHtml = '<summary class="tb-summary">Divisional Round Matchups</summary><div class="tb-body">';
+  for (const conf of ['afc','nfc']) {
+    const s = seeds[conf];
+    divHtml += `<h3${conf==='afc' ? ' class="afc-h"' : ''}>${conf.toUpperCase()}</h3>`;
+    for (const [h, a] of DIV_ROUND[conf]) {
+      divHtml += `<p><strong>#${h+1} ${s[h].name}</strong> (${tLabel(s[h])}) hosts <strong>#${a+1} ${s[a].name}</strong> (${tLabel(s[a])})</p>`;
+    }
+  }
+  divHtml += '</div>';
+  divDetails.innerHTML = divHtml;
+  out.appendChild(divDetails);
+
   // ── Legend ──────────────────────────────────────────────────
   const legendDiv = document.createElement('div');
   legendDiv.className = 'legend';
