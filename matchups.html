@@ -441,6 +441,28 @@
     }
     .div-row:hover td { background: rgba(96,165,250,.08) !important; }
 
+    /* ── Conference Championship week labels ── */
+    .champ-label-row td {
+      padding: 8px 14px 7px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #0a0800;
+      background: #e8a020;
+    }
+    .cons-label-row td {
+      padding: 8px 14px 7px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #b03a2e;
+    }
+    .cons-row td { background: rgba(231,76,60,.07); }
+    .cons-row:hover td { background: rgba(231,76,60,.13) !important; }
+
     /* ── Bye week box ── */
     .bye-box {
       max-width: 780px;
@@ -924,10 +946,25 @@
 
       const { motwKey, divKeys } = w > 18 ? { motwKey: null, divKeys: new Set() } : computeMatchupFlags(weekMatchups);
 
-      // Sort: MOTW first → regular → divisional last
+      // Conference Championship week: a game is a consolation game when neither team won its
+      // Divisional Round game (week 20). Ties count as not winning.
+      const consKeys = new Set();
+      if (w === 21) {
+        const winners = new Set();
+        window._matchups.filter(x => Number(x.week) === 20 && x.homeScore !== null && x.awayScore !== null).forEach(x => {
+          if (x.homeScore > x.awayScore) winners.add(x.homeTeam);
+          else if (x.awayScore > x.homeScore) winners.add(x.awayTeam);
+        });
+        if (winners.size) weekMatchups.forEach(x => {
+          if (!winners.has(x.homeTeam) && !winners.has(x.awayTeam)) consKeys.add(x.homeTeam + '|' + x.awayTeam);
+        });
+      }
+
+      // Sort: MOTW first → regular → divisional last (consolation games always at the bottom)
       const sortedMatchups = [...weekMatchups].sort((a, b) => {
         const aKey = a.homeTeam + '|' + a.awayTeam;
         const bKey = b.homeTeam + '|' + b.awayTeam;
+        if (consKeys.has(aKey) !== consKeys.has(bKey)) return consKeys.has(aKey) ? 1 : -1;
         const rank = k => k === motwKey ? 0 : divKeys.has(k) ? 2 : 1;
         return rank(aKey) - rank(bKey);
       });
@@ -958,6 +995,28 @@
         const isDiv  = divKeys.has(mKey);
         const isFirstDiv = isDiv && sortedMatchups.filter(x => divKeys.has(x.homeTeam+'|'+x.awayTeam))[0] === m;
 
+        // Conference Championship week banners
+        const isCons = consKeys.has(mKey);
+        if (w === 21 && consKeys.size) {
+          const firstCons = isCons && sortedMatchups.find(x => consKeys.has(x.homeTeam + '|' + x.awayTeam)) === m;
+          const firstChamp = !isCons && sortedMatchups.find(x => !consKeys.has(x.homeTeam + '|' + x.awayTeam)) === m;
+          if (firstChamp) {
+            const l = document.createElement('tr');
+            l.className = 'champ-label-row';
+            l.innerHTML = '<td colspan="3">Conference Championship</td>';
+            tbody.appendChild(l);
+          }
+          if (firstCons) {
+            const sp = document.createElement('tr');
+            sp.innerHTML = '<td colspan="3" style="height:28px;background:var(--bg);padding:0;"></td>';
+            tbody.appendChild(sp);
+            const l = document.createElement('tr');
+            l.className = 'cons-label-row';
+            l.innerHTML = '<td colspan="3">Consolation Games — Divisional Round losers · not part of the playoff bracket</td>';
+            tbody.appendChild(l);
+          }
+        }
+
         if (isMotw) {
           const labelTr = document.createElement('tr');
           labelTr.className = 'motw-label-row';
@@ -977,7 +1036,7 @@
 
         // Main matchup row
         const tr = document.createElement('tr');
-        tr.className = 'matchup-row' + (isMotw ? ' motw-row' : isDiv ? ' div-row' : '');
+        tr.className = 'matchup-row' + (isMotw ? ' motw-row' : isDiv ? ' div-row' : '') + (isCons ? ' cons-row' : '');
         tr.id = 'matchup-row-' + idx;
         tr.setAttribute('onclick', 'toggleLineup(' + idx + ')');
         tr.innerHTML = `

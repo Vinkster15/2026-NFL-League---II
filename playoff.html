@@ -83,6 +83,9 @@
     .tb-body h3.afc-h{color:#e74c3c}
     .tb-body p{margin-bottom:6px}
     .tb-body strong{color:var(--text)}
+    .cons-details{border-left:4px solid var(--red)}
+    .cons-details .tb-summary{color:var(--red)}
+    .cons-note{background:rgba(231,76,60,.10);border:1px solid rgba(231,76,60,.35);border-radius:var(--radius);padding:8px 12px;margin:6px 0 10px;font-size:12px;font-weight:700;color:var(--text)}
   </style>
 </head>
 <body>
@@ -475,6 +478,39 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   divHtml += '</div>';
   divDetails.innerHTML = divHtml;
   out.appendChild(divDetails);
+
+  // ── Conference Championship + Consolation Dropdown ──────────
+  // Champ: Divisional winners. Consolation: Divisional losers within each conference.
+  // NFC: NYG v ARI ended in a tie (131.70–131.70) — result pending, both scenarios shown.
+  const ccDetails = document.createElement('details');
+  ccDetails.className = 'tb-details';
+  const ccLine = (s, a, b) => `<p><strong>#${a+1} ${s[a].name}</strong> (${tLabel(s[a])}) vs <strong>#${b+1} ${s[b].name}</strong> (${tLabel(s[b])})</p>`;
+  const A = seeds.afc, N = seeds.nfc;
+  let ccHtml = '<summary class="tb-summary">Conference Championship Matchups</summary><div class="tb-body">';
+  ccHtml += '<h3 class="afc-h">AFC</h3>';
+  ccHtml += ccLine(A, 1, 5);   // #2 KC v #6 LAC
+  ccHtml += '<h3>NFC</h3>';
+  ccHtml += '<p><em>Pending:</em> Divisional Round game NYG vs ARI ended in a tie (131.70–131.70); awaiting the result. #5 PHI advanced; opponent is the NYG/ARI winner:</p>';
+  ccHtml += '<p>If NYG advances: ' + `<strong>#1 ${N[0].name}</strong> (${tLabel(N[0])}) vs <strong>#5 ${N[4].name}</strong> (${tLabel(N[4])})</p>`;
+  ccHtml += '<p>If ARI advances: ' + `<strong>#5 ${N[4].name}</strong> (${tLabel(N[4])}) vs <strong>#6 ${N[5].name}</strong> (${tLabel(N[5])})</p>`;
+  ccHtml += '</div>';
+  ccDetails.innerHTML = ccHtml;
+  out.appendChild(ccDetails);
+
+  // Consolation — separate, clearly labeled section
+  // (SF vs the NYG/ARI Divisional loser: ARI if NYG advances, NYG if ARI advances)
+  const consDetails = document.createElement('details');
+  consDetails.className = 'tb-details cons-details';
+  let consHtml = '<summary class="tb-summary">Consolation Matchups</summary><div class="tb-body">';
+  consHtml += '<div class="cons-note">CONSOLATION GAMES — not part of the playoff bracket. These teams were eliminated in the Divisional Round and play each other within their conference.</div>';
+  consHtml += '<h3 class="afc-h">AFC Consolation</h3>' + ccLine(A, 0, 3); // #1 NYJ v #4 IND
+  consHtml += '<h3>NFC Consolation</h3>';
+  consHtml += '<p><em>Pending:</em> #2 SF lost to PHI; opponent is the loser of the tied NYG/ARI game.</p>';
+  consHtml += '<p>If NYG advances: ' + `<strong>#2 ${N[1].name}</strong> (${tLabel(N[1])}) vs <strong>#6 ${N[5].name}</strong> (${tLabel(N[5])})</p>`;
+  consHtml += '<p>If ARI advances: ' + `<strong>#1 ${N[0].name}</strong> (${tLabel(N[0])}) vs <strong>#2 ${N[1].name}</strong> (${tLabel(N[1])})</p>`;
+  consHtml += '</div>';
+  consDetails.innerHTML = consHtml;
+  out.appendChild(consDetails);
 
   // ── Legend ──────────────────────────────────────────────────
   const legendDiv = document.createElement('div');
