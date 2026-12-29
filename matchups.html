@@ -996,7 +996,23 @@
         const isFirstDiv = isDiv && sortedMatchups.filter(x => divKeys.has(x.homeTeam+'|'+x.awayTeam))[0] === m;
 
         // Conference Championship week banners
-        const isCons = consKeys.has(mKey);
+        // Week 22: first game = Super Bowl (championship), second game = consolation
+        const w22pos = w === 22 ? sortedMatchups.indexOf(m) : -1;
+        const isCons = consKeys.has(mKey) || w22pos >= 1;
+        if (w22pos === 0) {
+          const l = document.createElement('tr');
+          l.className = 'champ-label-row';
+          l.innerHTML = '<td colspan="3">Super Bowl — Championship Game</td>';
+          tbody.appendChild(l);
+        } else if (w22pos === 1) {
+          const sp = document.createElement('tr');
+          sp.innerHTML = '<td colspan="3" style="height:28px;background:var(--bg);padding:0;"></td>';
+          tbody.appendChild(sp);
+          const l = document.createElement('tr');
+          l.className = 'cons-label-row';
+          l.innerHTML = '<td colspan="3">Consolation Game — Conference Championship losers · not part of the Super Bowl</td>';
+          tbody.appendChild(l);
+        }
         if (w === 21 && consKeys.size) {
           const firstCons = isCons && sortedMatchups.find(x => consKeys.has(x.homeTeam + '|' + x.awayTeam)) === m;
           const firstChamp = !isCons && sortedMatchups.find(x => !consKeys.has(x.homeTeam + '|' + x.awayTeam)) === m;
