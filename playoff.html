@@ -85,6 +85,21 @@
     .tb-body strong{color:var(--text)}
     .cons-details{border-left:4px solid var(--red)}
     .cons-details .tb-summary{color:var(--red)}
+    .payouts{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:20px;overflow:hidden}
+    .payouts-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);background:var(--surface2);border-bottom:2px solid var(--gold)}
+    .payouts-head span{font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.04em}
+    .pay-row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--border);font-size:14px}
+    .pay-row:nth-child(2){border-top:none}
+    .pay-row:nth-child(6){border-top:2px solid var(--border2)}
+    .pay-place{min-width:62px;font-weight:900;color:var(--dim)}
+    .pay-row:nth-child(2) .pay-place{color:#ffd24d}
+    .pay-row:nth-child(3) .pay-place{color:#c9d3e0}
+    .pay-row:nth-child(4) .pay-place{color:#d9893d}
+    .pay-amt{min-width:72px;font-weight:900;font-size:16px;color:var(--green)}
+    @media(max-width:520px){.pay-row{flex-wrap:wrap;row-gap:2px}.pay-who{flex-basis:100%;order:3}.pay-tag{margin-left:auto}}
+    .pay-who{flex:1;color:var(--text);font-weight:700}
+    .pay-who.pending{color:var(--muted);font-weight:400;font-style:italic}
+    .pay-tag{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
     .cons-note{background:rgba(231,76,60,.10);border:1px solid rgba(231,76,60,.35);border-radius:var(--radius);padding:8px 12px;margin:6px 0 10px;font-size:12px;font-weight:700;color:var(--text)}
   </style>
 </head>
@@ -403,6 +418,12 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   out.innerHTML = '';
 
   // ── Tiebreaker Explanation Dropdown ─────────────────────────
+  // Everything below (tiebreakers + every round's matchups) lives in ONE collapsible group
+  const playoffGroup = document.createElement('details');
+  playoffGroup.className = 'tb-details';
+  playoffGroup.innerHTML = '<summary class="tb-summary">Playoff Details — Tiebreakers &amp; Round-by-Round Matchups</summary><div class="tb-body"></div>';
+  const groupBody = playoffGroup.querySelector('.tb-body');
+
   const tbDetails = document.createElement('details');
   tbDetails.className = 'tb-details';
   tbDetails.innerHTML = `
@@ -424,7 +445,7 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
       <p><strong>Wild Card #7 — Carolina Panthers (9-8) over Washington Commanders (9-8):</strong> Both finished 9-8 — better than the remaining 8-9 teams (Dallas, etc.), who are automatically eliminated. Tiebreaker 1 (head-to-head): Carolina and Washington never played each other. Tiebreaker 2 (conference record): Carolina 7-5 (.583) vs. Washington 5-7 (.417) — Panthers claim the final playoff spot.</p>
     </div>
   `;
-  out.appendChild(tbDetails);
+  groupBody.appendChild(tbDetails);
 
   // ── Wild Card Round Matchups Dropdown ───────────────────────
   const TA = {
@@ -456,7 +477,7 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   }
   wcHtml += '</div>';
   wcDetails.innerHTML = wcHtml;
-  out.appendChild(wcDetails);
+  groupBody.appendChild(wcDetails);
 
   // ── Divisional Round Matchups Dropdown ──────────────────────
   // Seeds that advanced from Wild Card: AFC 1,2,4,6 · NFC 1,2,5,6
@@ -477,40 +498,69 @@ function render({ all, divs, seeds, wcPool, rem, clinchOneSeed, clinchDiv, clinc
   }
   divHtml += '</div>';
   divDetails.innerHTML = divHtml;
-  out.appendChild(divDetails);
+  groupBody.appendChild(divDetails);
 
   // ── Conference Championship + Consolation Dropdown ──────────
   // Champ: Divisional winners. Consolation: Divisional losers within each conference.
-  // NFC: NYG v ARI ended in a tie (131.70–131.70) — result pending, both scenarios shown.
+  // NFC: NYG v ARI Divisional game tied (131.70–131.70); ARI advanced (decided by commissioner).
+  // [seedIdxA, seedIdxB, scoreA, scoreB] — final scores from Week 21
+  const A = seeds.afc, N = seeds.nfc;
+  const ccLine = (s, a, b, sa, sb) => {
+    const win = sa > sb ? a : b;
+    return `<p><strong>#${a+1} ${s[a].name}</strong> (${tLabel(s[a])}) ${sa.toFixed(2)} vs <strong>#${b+1} ${s[b].name}</strong> (${tLabel(s[b])}) ${sb.toFixed(2)} — Winner: <strong>${s[win].name}</strong></p>`;
+  };
   const ccDetails = document.createElement('details');
   ccDetails.className = 'tb-details';
-  const ccLine = (s, a, b) => `<p><strong>#${a+1} ${s[a].name}</strong> (${tLabel(s[a])}) vs <strong>#${b+1} ${s[b].name}</strong> (${tLabel(s[b])})</p>`;
-  const A = seeds.afc, N = seeds.nfc;
-  let ccHtml = '<summary class="tb-summary">Conference Championship Matchups</summary><div class="tb-body">';
-  ccHtml += '<h3 class="afc-h">AFC</h3>';
-  ccHtml += ccLine(A, 1, 5);   // #2 KC v #6 LAC
-  ccHtml += '<h3>NFC</h3>';
-  ccHtml += '<p><em>Pending:</em> Divisional Round game NYG vs ARI ended in a tie (131.70–131.70); awaiting the result. #5 PHI advanced; opponent is the NYG/ARI winner:</p>';
-  ccHtml += '<p>If NYG advances: ' + `<strong>#1 ${N[0].name}</strong> (${tLabel(N[0])}) vs <strong>#5 ${N[4].name}</strong> (${tLabel(N[4])})</p>`;
-  ccHtml += '<p>If ARI advances: ' + `<strong>#5 ${N[4].name}</strong> (${tLabel(N[4])}) vs <strong>#6 ${N[5].name}</strong> (${tLabel(N[5])})</p>`;
+  let ccHtml = '<summary class="tb-summary">Conference Championship Results</summary><div class="tb-body">';
+  ccHtml += '<h3 class="afc-h">AFC</h3>' + ccLine(A, 1, 5, 141.24, 131.40);   // #2 KC v #6 LAC
+  ccHtml += '<h3>NFC</h3>' + ccLine(N, 4, 5, 147.54, 123.82);                  // #5 PHI v #6 ARI
   ccHtml += '</div>';
   ccDetails.innerHTML = ccHtml;
-  out.appendChild(ccDetails);
+  groupBody.appendChild(ccDetails);
+
+  // Super Bowl + Third-Place Game (Week 22)
+  const sbDetails = document.createElement('details');
+  sbDetails.className = 'tb-details';
+  let sbHtml = '<summary class="tb-summary">Super Bowl &amp; Third-Place Game</summary><div class="tb-body">';
+  sbHtml += '<h3>Super Bowl</h3>';
+  sbHtml += `<p><strong>NFC #5 ${N[4].name}</strong> (${tLabel(N[4])}) vs <strong>AFC #2 ${A[1].name}</strong> (${tLabel(A[1])})</p>`;
+  sbHtml += '<h3>Third-Place Game (Conference Championship losers)</h3>';
+  sbHtml += `<p><strong>AFC #6 ${A[5].name}</strong> (${tLabel(A[5])}) vs <strong>NFC #6 ${N[5].name}</strong> (${tLabel(N[5])})</p>`;
+  sbHtml += '</div>';
+  sbDetails.innerHTML = sbHtml;
+  groupBody.appendChild(sbDetails);
 
   // Consolation — separate, clearly labeled section
-  // (SF vs the NYG/ARI Divisional loser: ARI if NYG advances, NYG if ARI advances)
   const consDetails = document.createElement('details');
   consDetails.className = 'tb-details cons-details';
-  let consHtml = '<summary class="tb-summary">Consolation Matchups</summary><div class="tb-body">';
-  consHtml += '<div class="cons-note">CONSOLATION GAMES — not part of the playoff bracket. These teams were eliminated in the Divisional Round and play each other within their conference.</div>';
-  consHtml += '<h3 class="afc-h">AFC Consolation</h3>' + ccLine(A, 0, 3); // #1 NYJ v #4 IND
-  consHtml += '<h3>NFC Consolation</h3>';
-  consHtml += '<p><em>Pending:</em> #2 SF lost to PHI; opponent is the loser of the tied NYG/ARI game.</p>';
-  consHtml += '<p>If NYG advances: ' + `<strong>#2 ${N[1].name}</strong> (${tLabel(N[1])}) vs <strong>#6 ${N[5].name}</strong> (${tLabel(N[5])})</p>`;
-  consHtml += '<p>If ARI advances: ' + `<strong>#1 ${N[0].name}</strong> (${tLabel(N[0])}) vs <strong>#2 ${N[1].name}</strong> (${tLabel(N[1])})</p>`;
+  let consHtml = '<summary class="tb-summary">Consolation Results</summary><div class="tb-body">';
+  consHtml += '<div class="cons-note">CONSOLATION GAMES — not part of the playoff bracket. These teams were eliminated in the Divisional Round and played each other within their conference.</div>';
+  consHtml += '<h3 class="afc-h">AFC Consolation</h3>' + ccLine(A, 0, 3, 121.72, 95.70);   // #1 NYJ v #4 IND
+  consHtml += '<h3>NFC Consolation</h3>' + ccLine(N, 0, 1, 168.24, 151.12);                // #1 NYG v #2 SF
   consHtml += '</div>';
   consDetails.innerHTML = consHtml;
-  out.appendChild(consDetails);
+  groupBody.appendChild(consDetails);
+
+  // ── Payouts ─────────────────────────────────────────────────
+  const pA = seeds.afc, pN = seeds.nfc;
+  const payRow = (place, amt, who, tag, pending) =>
+    `<div class="pay-row"><span class="pay-place">${place}</span><span class="pay-amt">${amt}</span><span class="pay-who${pending ? ' pending' : ''}">${who}</span><span class="pay-tag">${tag}</span></div>`;
+  const payTeam = t => `${t.name} (${tLabel(t)})`;
+  const payouts = document.createElement('div');
+  payouts.className = 'payouts';
+  payouts.innerHTML =
+    '<div class="payouts-head">Payouts<span>Total $3,200</span></div>' +
+    payRow('1st', '$1,000', `TBD — Super Bowl winner (${TA[pN[4].name]} vs ${TA[pA[1].name]})`, 'Super Bowl', true) +
+    payRow('2nd', '$600',   `TBD — Super Bowl loser`, 'Super Bowl', true) +
+    payRow('3rd', '$400',   `TBD — Third-Place Game winner (${TA[pA[5].name]} vs ${TA[pN[5].name]})`, 'Third-Place Game', true) +
+    payRow('4th', '$300',   `TBD — Third-Place Game loser`, 'Third-Place Game', true) +
+    payRow('5th/6th', '$250', payTeam(pA[0]), 'Consolation winner', false) +
+    payRow('5th/6th', '$250', payTeam(pN[0]), 'Consolation winner', false) +
+    payRow('7th/8th', '$200', payTeam(pA[3]), 'Consolation loser', false) +
+    payRow('7th/8th', '$200', payTeam(pN[1]), 'Consolation loser', false);
+  out.appendChild(payouts);
+
+  out.appendChild(playoffGroup);
 
   // ── Legend ──────────────────────────────────────────────────
   const legendDiv = document.createElement('div');
